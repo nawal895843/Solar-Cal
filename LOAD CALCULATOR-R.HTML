@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Micro Energies – Solar Calculator</title>
+
+<!-- ============================================================
+         🔐 UNLIMITED OWNER DEVICE + LIMIT SYSTEM + RESET
+============================================================ -->
+<script>
+
+// ⭐ Hidden Admin Unlock (7 taps on logo)
+let tapCount = 0;
+function adminTap() {
+    tapCount++;
+    if (tapCount >= 7) {
+        tapCount = 0;
+        alert("ADMIN MODE ENABLED\nThis device is now marked as OWNER.");
+        localStorage.setItem("ME_OWNER_DEVICE", "yes");
+    }
+}
+
+// ⭐ Google Sheet Backend URL
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbwsR70jz-0h0O2Uox27XhZSxhffLE-D0EeQe5zDDQ5LLK_x_2P7RIAqeAtn53kd9mY1kQ/exec";
+
+// ⭐ Limit Check Function
+window.onload = () => {
+
+    // → Owner Device Always Unlimited
+    if (localStorage.getItem("ME_OWNER_DEVICE") === "yes") return;
+
+    // → Public user limit = 5
+    let used = parseInt(localStorage.getItem("solar_count") || "0");
+
+    if (used >= 5) {
+        showLimitWarning();
+        return;
+    }
+
+    localStorage.setItem("solar_count", used + 1);
+};
+
+// ⭐ Limit Warning + Reset Option Page
+function showLimitWarning() {
+    document.body.innerHTML = `
+    <div style="padding:40px;text-align:center;font-family:Poppins;max-width:420px;margin:auto;">
+        <h2 style="color:red;font-size:26px;">Usage Limit Reached</h2>
+        <p>You can use Solar Calculator only 5 times.</p>
+
+        <p><b>Contact Micro Energies</b><br>📞 7522000144</p>
+
+        <hr style="margin:25px 0;">
+
+        <h3>Reset Request</h3>
+        <p style="font-size:14px;color:#444;margin-top:-8px;">Enter your registered mobile number</p>
+
+        <input id="resetMobile"
+            placeholder="Enter Mobile Number"
+            inputmode="numeric"
+            style="width:90%;padding:12px;border-radius:10px;border:1px solid #ccc;margin-bottom:14px;">
+
+        <button onclick="requestReset()"
+            style="width:92%;padding:14px;font-size:18px;background:#008037;color:white;border:none;border-radius:10px;">
+            Request Reset
+        </button>
+
+        <p id="resetMsg" style="font-size:16px;margin-top:18px;font-weight:600;"></p>
+    </div>`;
+}
+
+// ⭐ RESET LOGIC (Sheet Column: "Mobile")
+async function requestReset() {
+
+    let mob = document.getElementById("resetMobile").value.trim();
+    let msg = document.getElementById("resetMsg");
+
+    if (mob.length < 10) {
+        msg.style.color = "red";
+        msg.innerText = "❌ Please enter valid mobile number";
+        return;
+    }
+
+    msg.innerText = "⏳ Checking…";
+
+    let res = await fetch(SHEET_URL, {
+        method: "POST",
+        body: JSON.stringify({
+            action: "reset_request",
+            mobile: mob
+        })
+    });
+
+    let data = await res.json();
+
+    if (data.status === "FOUND") {
+        localStorage.setItem("solar_count", "0");
+
+        msg.style.color = "green";
+        msg.innerText = "✅ Reset Approved — You have 3 more chances.";
+        setTimeout(() => location.reload(), 1500);
+        return;
+    }
+
+    msg.style.color = "red";
+    msg.innerText = "❌ Invalid request — Number not found";
+}
+
+</script>
+
+<!-- ============================================================
+                        🌈 GLOBAL UI DESIGN
+============================================================ -->
+<style>
+
+body{
+    margin:0;padding:0;
+    background:linear-gradient(135deg,#e6f7ff,#ffffff);
+    font-family:Poppins,Arial;
+}
+
+.page{display:none;padding:20px;}
+.page.active{display:block;}
+
+.card{
+    background:rgba(255,255,255,0.65);
+    padding:22px;
+    border-radius:18px;
+    backdrop-filter:blur(12px);
+    margin-bottom:22px;
+}
+
+.header-title{
+    text-align:center;
+    font-size:35px;
+    font-weight:800;
+}
+
+.green{color:#008037;}
+.blue{color:#083C9E;}
+
+.tagline{text-align:center;margin-top:-6px;font-size:17px;color:#222;}
+.blink{animation:blink 2s infinite ease-in-out;color:#008037;}
+
+@keyframes blink{
+    0%{opacity:1;} 50%{opacity:0.45;} 100%{opacity:1;}
+}
+
+.btn{
+    width:100%;padding:16px;border:none;border-radius:12px;
+    font-size:20px;font-weight:600;cursor:pointer;margin-top:20px;
+}
+.next-btn{background:#008037;color:white;}
+.back-btn{background:#777;color:white;}
+
+.footer{text-align:center;font-size:14px;margin-top:25px;color:#333;}
+
+/* Professional Sections */
+.sec-title{
+    text-align:center;
+    font-weight:700;
+    margin-top:35px;
+    color:#063c7b;
+}
+
+.pro-card{
+    background:white;
+    padding:20px;
+    margin:15px 0;
+    border-radius:14px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);
+    font-size:16px;
+    line-height:1.6;
+}
+
+/* OTP UI */
+#otpBoxes {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 0;
+}
+
+.otp-box {
+    width: 42px;
+    height: 48px;
+    text-align: center;
+    font-size: 22px;
+    border-radius: 10px;
+    border: 1px solid #bbb;
+}
+
+.otp-box:focus {
+    border-color:#008037;
+    box-shadow:0 0 8px #00d16e;
+}
+
+@media (max-width:480px){
+    .otp-box{
+        width:34px;
+        height:40px;
+        font-size:20px;
+    }
+    #otpBoxes{ gap:6px; }
+}
+
+</style>
+</head>
+<body>
+
+
+<!-- ============================================================
+                        🟢 LANDING PAGE
+============================================================ -->
+<div id="landing" class="page active">
+
+    <div class="card" onclick="adminTap()">
+        <div class="header-title">
+            <span class="green">MICRO</span> <span class="blue">ENERGIES</span>
+        </div>
+        <div class="tagline">Change the Future</div>
+        <div class="tagline blink">Save Electricity. Own Your Solar Power.</div>
+    </div>
+
+    <button class="btn next-btn" onclick="gotoCalc()">Start Calculator →</button>
+
+    <h2 class="sec-title">Why Solar?</h2>
+    <div class="pro-card">
+        ☀️ Reduce up to 90% electricity bill<br>
+        🛡 30-year panel warranty<br>
+        🔄 Net-Metering Ready<br>
+        🎁 Subsidy up to ₹1,08,000
+    </div>
+
+    <h2 class="sec-title">How It Works</h2>
+    <div class="pro-card">
+        1️⃣ Enter Load<br>
+        2️⃣ Auto Solar Size<br>
+        3️⃣ Subsidy Estimate<br>
+        4️⃣ Team Contact & Installation
+    </div>
+
+    <h2 class="sec-title">Testimonials</h2>
+    <div class="pro-card">⭐ ⭐ ⭐ ⭐ ⭐ — “Saved ₹2500/month!”</div>
+    <div class="pro-card">⭐ ⭐ ⭐ ⭐ ⭐ — “Best guidance & quick installation”</div>
+    <div class="pro-card">⭐ ⭐ ⭐ ⭐ ⭐ — “Accurate solar sizing tool”</div>
+    <div class="pro-card">⭐ ⭐ ⭐ ⭐ ⭐ — “Highly recommended”</div>
+
+    <div class="footer">Developed By Rajeev<br>© Micro Energies — All Rights Reserved</div>
+</div>
+
+
+<script>
+function gotoCalc(){
+    landing.classList.remove("active");
+    page1.classList.add("active");
+}
+</script>
+
+
+<!-- ============================================================
+                        🟢 LOAD PAGE
+============================================================ -->
+<div id="page1" class="page">
+
+    <div class="card">
+        <div class="header-title"><span class="green">Solar</span> Load Calculator</div>
+    </div>
+
+    <!-- Qty / Hours Header -->
+    <div class="card"
+        style="display:grid;grid-template-columns:1fr .7fr .7fr;
+               background:linear-gradient(135deg,#0a7d42,#0db75c);
+               color:white;font-weight:600;font-size:15px;
+               padding:14px;border-radius:12px;margin-bottom:12px;">
+        <div>Appliance</div>
+        <div style="text-align:center;">Qty</div>
+        <div style="text-align:center;">Hours</div>
+    </div>
+
+    <div class="card" id="loadList"></div>
+
+    <!-- NEW: Electricity Tariff Input -->
+    <div class="card">
+        <label style="font-weight:600;">Electricity Tariff (₹/Unit)</label>
+        <input id="tariffInput" type="number" value="8"
+            style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin-top:8px;">
+    </div>
+
+    <button class="btn next-btn" onclick="gotoLead()">Next →</button>
+    <button class="btn back-btn" onclick="backHome()">← Back</button>
+
+</div>
+
+<script>
+
+let appliances = [
+    ["Fan",70,1,6],
+    ["LED Bulb",10,5,5],
+    ["TV",120,1,4],
+    ["Fridge",200,1,24],
+    ["AC",1200,1,6],
+    ["Washing Machine",500,1,1],
+    ["Cooler",200,0,6],
+    ["Computer",150,0,4],
+    ["Induction",1500,0,1],
+    ["Mixer",750,0,1],
+    ["Water Pump",750,0,1],
+    ["Microwave",1200,0,1],
+    ["Iron",1200,0,1],
+    ["Charger",10,3,3]
+];
+
+function loadAppliances(){
+    let html = "";
+    appliances.forEach((a,i)=>{
+        html += `
+        <div style="display:grid;grid-template-columns:1fr .7fr .7fr;align-items:center;margin:10px 0;">
+            <span>${a[0]} (${a[1]}W)</span>
+            <select id="q${i}" style="padding:8px;border-radius:10px;">
+                ${[...Array(21).keys()].map(n=>`<option ${n==a[2]?"selected":""}>${n}</option>`).join("")}
+            </select>
+            <select id="h${i}" style="padding:8px;border-radius:10px;">
+                ${[...Array(25).keys()].map(n=>`<option ${n==a[3]?"selected":""}>${n}</option>`).join("")}
+            </select>
+        </div>`;
+    });
+
+    loadList.innerHTML = html;
+}
+
+loadAppliances();
+
+function backHome(){
+    page1.classList.remove("active");
+    landing.classList.add("active");
+}
+
+function gotoLead(){
+    page1.classList.remove("active");
+    pageLead.classList.add("active");
+}
+
+</script>
+
+
+<!-- ============================================================
+                        🟢 LEAD PAGE
+============================================================ -->
+<div id="pageLead" class="page">
+
+    <div class="card">
+        <div class="header-title green" style="font-size:28px;">Enter Your Details</div>
+    </div>
+
+    <div class="card">
+        <input id="nameInput" placeholder="Full Name"
+            style="width:100%;padding:12px;border-radius:10px;border:1px solid:#ccc;margin-bottom:12px;">
+
+        <input id="mobileInput" placeholder="Mobile Number" inputmode="numeric"
+            style="width:100%;padding:12px;border-radius:10px;border:1px solid:#ccc;margin-bottom:12px;">
+
+        <input id="cityInput" placeholder="City"
+            style="width:100%;padding:12px;border-radius:10px;border:1px solid:#ccc;">
+    </div>
+
+    <button class="btn next-btn" onclick="gotoOTP()">Get OTP →</button>
+    <button class="btn back-btn" onclick="backCalc()">← Back</button>
+
+</div>
+
+<script>
+function backCalc(){
+    pageLead.classList.remove("active");
+    page1.classList.add("active");
+}
+</script>
+
+
+<!-- ============================================================
+                        🟢 OTP PAGE (FIXED)
+============================================================ -->
+<div id="pageOTP" class="page">
+
+    <div class="card">
+        <div class="header-title green">Verify OTP</div>
+        <p id="otpShow" style="text-align:center;font-size:20px;color:#008037;font-weight:700;"></p>
+    </div>
+
+    <div class="card" id="otpBoxes">
+        <input maxlength="1" class="otp-box" id="o1" inputmode="numeric">
+        <input maxlength="1" class="otp-box" id="o2" inputmode="numeric">
+        <input maxlength="1" class="otp-box" id="o3" inputmode="numeric">
+        <input maxlength="1" class="otp-box" id="o4" inputmode="numeric">
+        <input maxlength="1" class="otp-box" id="o5" inputmode="numeric">
+        <input maxlength="1" class="otp-box" id="o6" inputmode="numeric">
+    </div>
+
+    <button class="btn next-btn" onclick="finalCalc()">Verify & Calculate →</button>
+    <button class="btn back-btn" onclick="backLead()">← Back</button>
+
+</div>
+
+
+<script>
+
+let generatedOTP = "";
+
+function gotoOTP(){
+    if(!nameInput.value || !mobileInput.value || !cityInput.value){
+        alert("Please fill all details");
+        return;
+    }
+
+    generatedOTP = Math.floor(100000 + Math.random()*900000).toString();
+    otpShow.innerText = "Your OTP: " + generatedOTP;
+
+    document.querySelectorAll(".otp-box").forEach(box=>box.value="");
+
+    pageLead.classList.remove("active");
+    pageOTP.classList.add("active");
+    o1.focus();
+}
+
+document.querySelectorAll(".otp-box").forEach((box,i,all)=>{
+
+    // move next
+    box.addEventListener("input",()=>{
+        if(box.value.length === 1 && i < 5){
+            all[i+1].focus();
+        }
+    });
+
+    // move back
+    box.addEventListener("keydown",(e)=>{
+        if(e.key === "Backspace" && box.value === "" && i > 0){
+            all[i-1].focus();
+        }
+    });
+
+});
+
+function backLead(){
+    pageOTP.classList.remove("active");
+    pageLead.classList.add("active");
+}
+
+</script>
+
+
+<!-- ============================================================
+                        🟢 RESULT PAGE
+============================================================ -->
+<div id="pageResult" class="page">
+
+    <div class="card">
+        <div class="header-title"><span class="green">Solar</span> <span class="blue">Result</span></div>
+
+        <p><b>Total Load:</b> <span id="rLoad"></span> W</p>
+        <p><b>Daily Units:</b> <span id="rDaily"></span></p>
+        <p><b>Monthly Units:</b> <span id="rMonthly"></span></p>
+
+        <p><b>Recommended Solar:</b> <span id="rKW"></span> kW</p>
+        <p><b>Subsidy (Estimated):</b> ₹<span id="rSubsidy"></span></p>
+        <p><b>Bill Reduction:</b> <span id="rBill"></span>%</p>
+
+        <p style="font-size:22px;color:#008037;">
+            <b>Monthly Savings:</b> ₹<span id="rSaving">0</span>
+        </p>
+    </div>
+
+    <a id="whatsapp"
+       style="display:block;text-align:center;padding:15px;background:#25D366;color:white;
+              border-radius:12px;font-size:20px;text-decoration:none;margin-bottom:12px;">
+        💬 WhatsApp Enquiry
+        <div style="font-size:13px;color:white;opacity:0.9;margin-top:4px;">*Send me full details*</div>
+    </a>
+
+    <a href="tel:7522000144"
+       style="display:block;text-align:center;padding:15px;background:#008037;color:white;
+              border-radius:12px;font-size:20px;text-decoration:none;">
+        📞 Call Now
+    </a>
+
+    <button class="btn back-btn" onclick="location.reload()">← Recalculate</button>
+
+    <div class="footer">Developed By Rajeev<br>© Micro Energies — All Rights Reserved</div>
+</div>
+
+
+<!-- ============================================================
+                  FINAL CALCULATION + LEAD SAVE
+============================================================ -->
+<script>
+
+function finalCalc(){
+
+    let entered = o1.value+o2.value+o3.value+o4.value+o5.value+o6.value;
+
+    if(entered !== generatedOTP){
+        otpBoxes.style.animation = "shake 0.2s";
+        setTimeout(()=> otpBoxes.style.animation = "", 200);
+        return;
+    }
+
+    let total = 0;
+    let daily = 0;
+
+    appliances.forEach((a,i)=>{
+        let q = parseInt(document.getElementById("q"+i).value);
+        let h = parseInt(document.getElementById("h"+i).value);
+
+        total += q * a[1];
+        daily += (q * a[1] * h) / 1000;
+    });
+
+    let monthly = daily * 30;
+    let kw = Math.ceil(monthly / 150);
+    if(kw < 2) kw = 2;
+    if(kw > 10) kw = 10;
+
+    let subsidy = (kw==2?90000:108000);
+    let tariff = parseFloat(document.getElementById("tariffInput").value) || 8;
+    let saving = Math.round(monthly * tariff);
+    let billReduction = 90;
+
+    rLoad.innerText = total;
+    rDaily.innerText = daily.toFixed(2);
+    rMonthly.innerText = monthly.toFixed(2);
+    rKW.innerText = kw;
+    rSubsidy.innerText = subsidy.toLocaleString();
+    rBill.innerText = billReduction;
+
+    // saving animation
+    let count = 0;
+    let step = Math.ceil(saving/100);
+    let aint = setInterval(()=>{
+        count += step;
+        if(count >= saving){
+            count = saving;
+            clearInterval(aint);
+        }
+        rSaving.innerText = count;
+    }, 15);
+
+    // WhatsApp MSG
+    let msg =
+`Hello Micro Energies,%0A%0A`+
+`👤 Name: ${nameInput.value}%0A`+
+`📞 Mobile: ${mobileInput.value}%0A`+
+`📍 City: ${cityInput.value}%0A%0A`+
+`⚡ Total Load: ${total} W%0A`+
+`🔆 Daily Units: ${daily.toFixed(2)}%0A`+
+`📅 Monthly Units: ${monthly.toFixed(2)}%0A`+
+`💸 Tariff: ₹${tariff}/Unit%0A`+
+`🔧 Recommended Solar: ${kw} kW%0A`+
+`🎁 Subsidy (Estimated): ₹${subsidy}%0A`+
+`📉 Bill Reduction: ${billReduction}%0A`+
+`💰 Monthly Savings: ₹${saving}%0A`;
+
+    whatsapp.href = "https://wa.me/918960955596?text=" + msg;
+
+    // SAVE LEAD TO SHEET
+    fetch(SHEET_URL,{
+        method:"POST",
+        body:JSON.stringify({
+            name:nameInput.value,
+            mobile:mobileInput.value,
+            city:cityInput.value,
+            totalLoad:total,
+            dailyUnits:daily,
+            monthlyUnits:monthly,
+            solarKW:kw,
+            subsidy:subsidy,
+            billReduction:billReduction,
+            savings:saving,
+            tariff:tariff
+        })
+    });
+
+    pageOTP.classList.remove("active");
+    pageResult.classList.add("active");
+}
+
+</script>
+
+</body>
+</html>
